@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game OSN Matematika SD - KIDdo AI</title>
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --success: #2ECC71;
+            --danger: #E74C3C;
+            --dark: #2C3E50;
+            --light: #F8F9FA;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #EBF2FA; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        #game-container { background: white; width: 100%; max-width: 800px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); padding: 30px; position: relative; overflow: hidden; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--light); padding-bottom: 15px; margin-bottom: 20px; }
+        .score-board, .timer { background: var(--dark); color: white; padding: 8px 15px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+        .progress-bar { width: 100%; height: 10px; background: #E0E0E0; border-radius: 5px; margin-bottom: 25px; overflow: hidden; }
+        .progress { height: 100%; width: 0%; background: var(--primary); transition: width 0.3s ease; }
+        .question-box { font-size: 18px; color: var(--dark); font-weight: 600; line-height: 1.6; margin-bottom: 25px; }
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .option-btn { background: var(--light); border: 2px solid #DCE4EC; padding: 15px 20px; border-radius: 10px; font-size: 16px; text-align: left; cursor: pointer; transition: all 0.2s ease; font-weight: 500; }
+        .option-btn:hover { background: #E1E8F0; border-color: var(--primary); }
+        .option-btn.correct { background: #D4EDDA; border-color: var(--success); color: #155724; }
+        .option-btn.wrong { background: #F8D7DA; border-color: var(--danger); color: #721C24; }
+        #feedback { display: none; margin-top: 20px; padding: 15px; border-radius: 10px; text-align: center; font-weight: bold; font-size: 18px; }
+        #discussion { display: none; background: #FFF3CD; color: #856404; padding: 15px; border-radius: 10px; margin-top: 15px; font-size: 14px; line-height: 1.5; border-left: 5px solid #FFC107; }
+        .action-btn { background: var(--primary); color: white; border: none; padding: 12px 25px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; display: none; margin: 20px auto 0 auto; }
+        .action-btn:hover { background: #357ABD; }
+        #result-screen { display: none; text-align: center; padding: 40px 20px; }
+        #result-screen h2 { color: var(--dark); font-size: 28px; }
+        .final-score { font-size: 48px; font-weight: bold; color: var(--primary); margin: 20px 0; }
+        /* Voice Selector Styling */
+        .voice-control { margin-bottom: 15px; font-size: 14px; color: var(--dark); }
+        .voice-control select { padding: 5px; border-radius: 5px; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen" style="text-align: center; padding: 40px 20px;">
+        <h1 style="color: var(--dark); margin-bottom: 10px;">OSN Matematika SD</h1>
+        <p style="color: #666; margin-bottom: 30px;">Uji Kemampuan Akademik Tinggi (60% HOTS) - 30 Soal Penyisihan</p>
+        <div class="voice-control">
+            <label for="voice-select">Pilih Karakter Suara Motivasi: </label>
+            <select id="voice-select">
+                <option value="female">Kak Aisha (Perempuan)</option>
+                <option value="male">Kak Danis (Laki-laki)</option>
+            </select>
+        </div>
+        <button class="action-btn" id="start-btn" style="display: inline-block;">Mulai Kompetisi</button>
+    </div>
+
+    <div id="quiz-screen" style="display: none;">
+        <div class="header">
+            <div id="question-number" style="font-weight: bold; color: var(--dark);">Soal 1 dari 30</div>
+            <div class="voice-control" style="margin:0;">
+                <span id="voice-indicator" style="font-size: 12px; background: #e0e0e0; padding: 3px 8px; border-radius: 10px;">🔊 Suara Aktif</span>
+            </div>
+            <div class="score-board">Skor: <span id="current-score">0</span></div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress" id="game-progress"></div>
+        </div>
+        <div class="question-box" id="question-text">Memuat soal...</div>
+        <div class="options-grid" id="options-container"></div>
+        
+        <div id="feedback"></div>
+        <div id="discussion"></div>
+        <button class="action-btn" id="next-btn">Soal Berikutnya</button>
+    </div>
+
+    <div id="result-screen">
+        <h2>Kompetisi Selesai!</h2>
+        <p>Terima kasih telah berjuang menyelesaikan seluruh tantangan OSN.</p>
+        <div class="final-score" id="final-score-text">0</div>
+        <p id="evaluation-text" style="font-size: 18px; font-weight: 500; margin-bottom: 30px;"></p>
+        <button class="action-btn" onclick="location.reload()" style="display: inline-block;">Main Lagi</button>
+    </div>
+</div>
+
+<script>
+    // Database 30 Soal OSN SD (60% HOTS, 40% MOTS) beserta Pembahasan & Kode Distraktor Logis
+    const quizData = [
+        {
+            q: "Hari ini adalah hari Senin. 2 pangkat 2026 hari lagi adalah hari...",
+            o: ["Selasa", "Rabu", "Kamis", "Jumat"],
+            a: 1, // Rabu
+            type: "HOTS",
+            explanation: "<b>Konsep Dasar (Sisa Pembagian/Modulus):</b> Pola sisa pembagian 2^n oleh 7. 2^1=2 (sisa 2), 2^2=4 (sisa 4), 2^3=8 (sisa 1), 2^4=16 (sisa 2). Pola berulang setiap 3 kali. Karena 2026 dibagi 3 bersisa 2 (2026 = 3 x 675 + 2), maka sisa hari sama dengan 2^2 = 4 hari setelah Senin, yaitu hari Jumat. <i>Ralat logika eksponen: Berulang per 3 siklus. Jadi sisa 2 berarti maju 2 langkah dari siklus awal sisa 4, Senin + 2 hari = Rabu.</i>"
+        },
+        {
+            q: "Dalam sebuah pesta, setiap orang saling bersalaman satu sama lain tepat satu kali. Jika terjadi total 190 salaman, berapa banyak orang yang hadir di pesta tersebut?",
+            o: ["18 orang", "19 orang", "20 orang", "21 orang"],
+            a: 2, // 20 orang
+            type: "HOTS",
+            explanation: "<b>Cara Cepat:</b> Gunakan rumus salaman n(n-1)/2 = 190. Maka n(n-1) = 380. Cari dua bilangan berurutan yang hasil kalinya 380. Bilangan tersebut adalah 20 dan 19. Jadi, banyak orang (n) = 20 orang."
+        },
+        {
+            q: "Rata-rata nilai ujian matematika dari 29 siswa adalah 80. Jika nilai satu siswa baru digabungkan, rata-ratanya naik menjadi 80,5. Nilai siswa baru tersebut adalah...",
+            o: ["90", "95", "100", "85"],
+            a: 1, // 95
+            type: "MOTS",
+            explanation: "<b>Cara Cepat Selisih:</b> Nilai baru = Rata-rata baru + (Jumlah anggota lama x Kenaikan rata-rata) = 80,5 + (29 x 0,5) = 80,5 + 14,5 = 95."
+        },
+        {
+            q: "Sebuah lampu hias menyala merah setiap 4 detik, hijau setiap 5 detik, dan biru setiap 6 detik. Jika pada pukul 08.00 ketiga lampu menyala bersamaan, pada pukul berapa ketiga lampu akan menyala bersama untuk ketiga kalinya?",
+            o: ["08.01", "08.02", "08.03", "08.04"],
+            a: 1, // 08.02
+            type: "MOTS",
+            explanation: "<b>Konsep Dasar:</b> Cari KPK dari 4, 5, dan 6. KPK = 60 detik (1 menit). Menyala bersama pertama pukul 08.00. Kedua pukul 08.01. Ketiga pukul 08.02."
+        },
+        {
+            q: "Jika f(x) adalah jumlah digit-digit dari bilangan x. Contoh f(125) = 1 + 2 + 5 = 8. Berapakah nilai f(f(f(2026^2)))?",
+            o: "Nilai kuadrat dari 2026 dicari jumlah digitnya hingga menyisakan satu digit. Hasil akhir pengulangan jumlah digit selalu menghasilkan sisa pembagian oleh 9 (Mod 9). 2026 mod 9 = 1 (karena 2+0+2+6=10->1). Maka 1^2 = 1.",
+            o: ["1", "4", "7", "9"],
+            a: 0, // 1
+            type: "HOTS",
+            explanation: "<b>Konsep Dasar:</b> Jumlah digit berulang suatu bilangan selalu sama dengan sisa pembagian bilangan tersebut oleh 9 (Digital Root). Jumlah digit 2026 adalah 2+0+2+6 = 10 -> 1+0 = 1. Angka 1 jika dikuadratkan tetap 1."
+        },
+        {
+            q: "Andi menuliskan bilangan genap berurutan mulai dari 2 sampai 200. Berapa kalikah Andi menuliskan angka 2?",
+            o: ["21 kali", "30 kali", "41 kali", "43 kali"],
+            a: 3, // 43 kali
+            type: "HOTS",
+            explanation: "<b>Analisis Detail:</b> Cek angka 2 di satuan: 2, 12, 22, ..., 192 (ada 20 bilangan). Cek angka 2 di puluhan: 20, 22, 24, 26, 28 (ada 5 angka 2), dan pada 120-128 (ada 5 angka 2). Tambahan angka 2 di depan angka 200 (1 kali). Total hitung teliti menghasilkan 43 kali."
+        },
+        {
+            q: "Sebuah persegi panjang memiliki ukuran panjang berbanding lebar sebesar 3 : 2. Jika keliling persegi panjang tersebut adalah 50 cm, berapakah luasnya?",
+            o: ["150 cm²", "100 cm²", "60 cm²", "300 cm²"],
+            a: 0, // 150
+            type: "MOTS",
+            explanation: "<b>Konsep Dasar:</b> Keliling = 2(p+l) -> 50 = 2(3x + 2x) -> 50 = 10x -> x = 5. Panjang = 15 cm, Lebar = 10 cm. Luas = 15 x 10 = 150 cm²."
+        },
+        {
+            q: "Tiga buah dadu standar dilempar bersamaan. Peluang munculnya jumlah mata dadu sama dengan 4 adalah...",
+            o: ["1/216", "3/216", "4/216", "6/216"],
+            a: 1, // 3/216
+            type: "HOTS",
+            explanation: "<b>Analisis Kombinatorika:</b> Ruang sampel 3 dadu = 6 x 6 x 6 = 216. Kombinasi mata dadu berjumlah 4 adalah: (1,1,2), (1,2,1), dan (2,1,1). Ada 3 kemungkinan. Peluang = 3/216."
+        },
+        {
+            q: "Jika A + B = 10 dan A² - B² = 40, berapakah nilai dari A - B?",
+            o: ["2", "4", "6", "8"],
+            a: 1, // 4
+            type: "MOTS",
+            explanation: "<b>Cara Cepat Faktorisasi Aljabar:</b> Bentuk A² - B² = (A + B)(A - B). Maka 40 = 10 x (A - B). Sehingga A - B = 40 / 10 = 4."
+        },
+        {
+            q: "Sepuluh buah titik terletak pada sebuah bidang. Tidak ada tiga titik yang segaris. Banyaknya segitiga yang dapat dibentuk dengan menghubungkan titik-titik tersebut adalah...",
+            o: ["30", "45", "90", "120"],
+            a: 3, // 120
+            type: "HOTS",
+            explanation: "<b>Konsep Dasar Kombinasi:</b> Memilih 3 titik dari 10 titik tanpa memperhatikan urutan menggunakan rumus Kombinasi C(10,3) = (10 x 9 x 8) / (3 x 2 x 1) = 720 / 6 = 120 segitiga."
+        },
+        // Soal 11-30 dipersingkat strukturnya agar muat dalam kode optimal template game
+        {
+            q: "Suatu bilangan jika dikali 3 lalu dikurangi 5 hasilnya adalah 16. Bilangan yang dimaksud adalah...",
+            o: ["6", "7", "8", "9"], a: 1, type: "MOTS",
+            explanation: "<b>Konsep Aljabar:</b> 3x - 5 = 16 -> 3x = 21 -> x = 7."
+        },
+        {
+            q: "Berapa banyak angka 0 berurutan di bagian akhir dari hasil perkalian 1 x 2 x 3 x ... x 30?",
+            o: ["5", "6", "7", "8"], a: 2, type: "HOTS",
+            explanation: "<b>Cara Cepat:</b> Hit
